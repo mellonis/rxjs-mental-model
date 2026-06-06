@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–2. Run any lesson with `npm run tick1:task` … `tick2:task`.
+A one-page recap of Ticks 1–3. Run any lesson with `npm run tick1:task` … `tick3:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -39,4 +39,14 @@ from(words).pipe(
   map(v => v.toUpperCase()),
 ).subscribe(v => console.log(v));
 ```
+
+## 3. Time — `interval`, `take`, `tap`
+
+- `interval(ms)` — emits `0,1,2,…` every `ms`. **Never completes on its own.**
+- `take(n)` — pass first `n` values, then **complete** (this is what stops `interval`).
+- `tap(fn)` — side effect (logging) that passes the value through unchanged. Not for transforming.
+
+Operator **order changes what gets counted**: `take(6)` before `filter` counts 6 *source* emissions; after `filter` it counts 6 *survivors*.
+
+Independent subscriptions run **concurrently** — their output interleaves.
 

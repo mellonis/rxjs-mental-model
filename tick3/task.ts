@@ -1,6 +1,6 @@
 // Tick 3 — Async streams: interval, take, tap
 // Run:  npm run tick3:task     (or: npx tsx tick3/task.ts)
-import { interval, take, map, tap, filter } from 'rxjs';
+import { interval, take, map, filter } from 'rxjs';
 
 // ---------------------------------------------------------------------------
 // YOUR TASK:
@@ -17,5 +17,18 @@ import { interval, take, map, tap, filter } from 'rxjs';
 // ---------------------------------------------------------------------------
 
 console.log('--- your task ---');
+// === Review ===
+// take(6) BEFORE filter counts 6 SOURCE emissions (0..5) then completes (which stops the interval);
+// AFTER filter it would count 6 survivors and run much longer. Independent subscriptions run
+// concurrently — which is why example.ts and task.ts are separate programs in this repo.
 
-// write your code here
+interval(500)
+    .pipe(
+        take(6),
+        filter((n) =>  n % 2 === 0),
+        map((n) => `value: ${n}`),
+    )
+    .subscribe({
+        next: console.log,
+        complete: () => console.log('complete!'),
+    });
