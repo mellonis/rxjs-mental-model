@@ -36,5 +36,21 @@ const schedule: [number, string][] = [
 // ---------------------------------------------------------------------------
 
 console.log('--- your task ---');
+// === Review ===
+// debounceTime waits for a quiet gap; distinctUntilChanged drops the CONSECUTIVE duplicate; switchMap
+// fires the latest request — the full type-ahead recipe.
+// Thin point: timeout(ms) is NOT a delay — it ERRORS if the source is too slow. To fake latency in a
+// demo use delay(ms); use timeout to guard a request that might hang (pair it with catchError).
+const input2$ = new Subject<string>();
 
-// write your code here
+input2$
+    .pipe(
+        debounceTime(200),
+        distinctUntilChanged(),
+        // emulates network request
+        switchMap((query) => of(query).pipe(delay(100)).pipe(map((v) => `  response for query ${v}`)))
+    )
+    .subscribe({
+        next: (v) => console.log('  query:', v),
+    })
+typeInto(input2$, schedule);

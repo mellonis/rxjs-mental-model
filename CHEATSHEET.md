@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–11. Run any lesson with `npm run tick1:task` … `tick11:task`.
+A one-page recap of Ticks 1–12. Run any lesson with `npm run tick1:task` … `tick12:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -206,4 +206,25 @@ Trap: `reduce` (and `toArray`, `last`, `count`) emit **nothing** on a source tha
 ```ts
 actions$.pipe(scan((state, action) => reducer(state, action), initialState));
 ```
+
+## 12. debounceTime + distinctUntilChanged — the type-ahead recipe
+
+- `debounceTime(ms)` — emit the **latest** value only after the source is **quiet for `ms`**.
+  Each new value resets the timer. Collapses bursts (keystrokes). Cares about *timing*, not content.
+- `distinctUntilChanged([compare])` — emit only if **different from the previously emitted value**
+  (`===` by default). Drops **consecutive** duplicates only — `a, a, b, a` → `a, b, a`. Not a global dedupe.
+
+The classic search box, combining this with `switchMap` (Tick 4):
+
+```ts
+input$.pipe(
+  debounceTime(200),          // wait for the user to stop typing
+  distinctUntilChanged(),     // skip a query identical to the last one
+  switchMap(q => search(q)),  // request latest term, cancel stale in-flight ones
+).subscribe(showResults);
+```
+
+Why "consecutive only" is right here: re-running the query you *just* ran is wasteful (drop it),
+but returning to an earlier term after searching something else is a genuinely new search (keep it).
+For objects, pass a comparator: `distinctUntilChanged((a, b) => a.id === b.id)`.
 
