@@ -1,0 +1,29 @@
+{
+  "name": "rxjs-mental-model",
+  "version": "1.0.0",
+  "description": "Learn RxJS by doing \u2014 16 runnable TypeScript ticks, from Observables to a backoff-with-jitter retry operator.",
+  "main": "index.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "rxjs",
+    "reactive",
+    "observable",
+    "typescript",
+    "tutorial",
+    "learning"
+  ],
+  "author": "Ruslan Gilmullin <mellonis@yandex.ru>",
+  "license": "MIT",
+  "dependencies": {
+    "rxjs": "^7.8.2"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^25.9.2",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3"
+  }
+}
