@@ -8,6 +8,8 @@
     "tick1:task": "tsx tick1/task.ts",
     "tick2:example": "tsx tick2/example.ts",
     "tick2:task": "tsx tick2/task.ts",
+    "tick3:example": "tsx tick3/example.ts",
+    "tick3:task": "tsx tick3/task.ts",
     "typecheck": "tsc --noEmit",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
