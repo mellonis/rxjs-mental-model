@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–8. Run any lesson with `npm run tick1:task` … `tick8:task`.
+A one-page recap of Ticks 1–9. Run any lesson with `npm run tick1:task` … `tick9:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -144,4 +144,24 @@ from(items).pipe(
 ```
 Put `catchError` **inside** the per-item inner pipe for per-item recovery; **outside** when any
 failure should abort the whole stream.
+
+## 9. Marble testing (TestScheduler)
+
+Test streams in **virtual time** — instant and deterministic — asserting with ASCII marbles.
+
+Marble syntax: `-` = 1 frame (10ms) of nothing · letter = a value (mapped via a dict) ·
+`|` = complete · `#` = error · `(ab)` = simultaneous · space = alignment only.
+
+```ts
+const scheduler = new TestScheduler((a, b) => assert.deepStrictEqual(a, b));
+scheduler.run(({ cold, expectObservable }) => {
+  const source$ = cold('-a-b-c|', { a: 1, b: 2, c: 3 });
+  const result$ = source$.pipe(map(x => x * 10));
+  expectObservable(result$).toBe('-a-b-c|', { a: 10, b: 20, c: 30 });
+});
+```
+
+Intuition: `map` keeps the **same marble string** (timing preserved, values change).
+Shape-changers differ — `filter` leaves gaps (`----b--|`), `debounceTime` shifts marbles right.
+A failed assertion prints an expected-vs-actual diff pinpointing the frame.
 
