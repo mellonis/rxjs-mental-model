@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–13. Run any lesson with `npm run tick1:task` … `tick13:task`.
+A one-page recap of Ticks 1–14. Run any lesson with `npm run tick1:task` … `tick14:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -248,4 +248,34 @@ destroy$.complete();  // tear down the signal itself
 
 Keep `takeUntil` **last** in the pipe so it can cut off everything above it. Without it, an
 infinite source emits forever and the subscription outlives whatever created it.
+
+## 14. Custom operators
+
+An operator is just a function `(source$: Observable<T>) => Observable<R>` — the type
+`OperatorFunction<T, R>`. `.pipe(op1, op2)` is literally `op2(op1(source$))`. So you can write your own.
+
+By composition (preferred — built-ins handle teardown/errors/completion for you):
+
+```ts
+const multiplyBy = (f: number): OperatorFunction<number, number> =>
+  (src$) => src$.pipe(map(x => x * f));
+```
+
+From scratch (full control, more responsibility):
+
+```ts
+const runningAverage = (): OperatorFunction<number, number> =>
+  (src$) => new Observable<number>((sub) => {
+    let sum = 0, count = 0;                     // state per subscription (callback runs per subscribe)
+    return src$.subscribe({                     // RETURN the subscription = teardown propagates
+      next: n => { sum += n; count += 1; sub.next(sum / count); },
+      error: e => sub.error(e),                 // you must forward these yourself
+      complete: () => sub.complete(),
+    });
+  });
+```
+
+Three rules for the from-scratch form: state declared inside the callback is per-subscription;
+**return the source subscription** or downstream unsubscribe won't stop the source (leak); and you
+must forward `error`/`complete` manually. Composition avoids all three pitfalls — prefer it.
 
