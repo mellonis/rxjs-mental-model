@@ -24,6 +24,8 @@
     "tick9:task": "tsx tick9/task.ts",
     "tick10:example": "tsx tick10/example.ts",
     "tick10:task": "tsx tick10/task.ts",
+    "tick11:example": "tsx tick11/example.ts",
+    "tick11:task": "tsx tick11/task.ts",
     "typecheck": "tsc --noEmit",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
