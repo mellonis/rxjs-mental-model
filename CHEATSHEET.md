@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–10. Run any lesson with `npm run tick1:task` … `tick10:task`.
+A one-page recap of Ticks 1–11. Run any lesson with `npm run tick1:task` … `tick11:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -185,4 +185,25 @@ setTimeout(() => data$.subscribe(c), 1000); // c gets the buffered value, no new
 Gotcha: default `shareReplay(1)` keeps the source subscription + buffer alive forever (fine for
 a completing HTTP call, leaks for an infinite source). Use `shareReplay({ bufferSize: 1,
 refCount: true })` to tear the source down when subscribers drop to zero.
+
+## 11. scan vs reduce — accumulation
+
+Both take `(acc, value) => newAcc` + a seed, like `Array.reduce`. They differ in *when they emit*:
+
+- `scan(fn, seed)` — emits the **running** accumulator on **every** value. Live state.
+- `reduce(fn, seed)` — emits **only the final** value, **once the source completes**. One output.
+
+```ts
+of(1,2,3,4).pipe(scan((a,n) => a+n, 0));   // -> 1, 3, 6, 10  (every step)
+of(1,2,3,4).pipe(reduce((a,n) => a+n, 0));  // -> 10           (only at complete)
+```
+
+Trap: `reduce` (and `toArray`, `last`, `count`) emit **nothing** on a source that never completes
+(`interval`, a `Subject` you never complete). For a running result on an endless stream, use `scan`.
+
+`scan` is the idiomatic state container — a Redux-style reducer in one line:
+
+```ts
+actions$.pipe(scan((state, action) => reducer(state, action), initialState));
+```
 
