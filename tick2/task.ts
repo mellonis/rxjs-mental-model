@@ -1,6 +1,6 @@
 // Tick 2 — Creation operators + pipe / map / filter
 // Run:  npm run tick2:task     (or: npx tsx tick2/task.ts)
-import { of, from, map, filter } from 'rxjs';
+import { from, map, filter } from 'rxjs';
 
 // ---------------------------------------------------------------------------
 // YOUR TASK:
@@ -21,5 +21,16 @@ const words = ['cat', 'elephant', 'dog', 'butterfly', 'ox', 'giraffe'];
 // ---------------------------------------------------------------------------
 
 console.log('--- your task ---');
+// === Review ===
+// filter before map = cheaper (transform only the survivors). `.subscribe(fn)` == `.subscribe({ next: fn })`.
+// Thin point (TS): this is .ts on purpose — `v.toFixed()` (a Number method on a string) is a COMPILE
+// error here; in plain .js it would only blow up at runtime. And if the editor shows v's type as `A`
+// instead of `string` in map(), that's just how pipe renders its inferred input type-parameter — the
+// real type is string (confirmed by tsc).
 
-// write your code here
+from(words)
+  .pipe(
+    filter((v) => v.length > 3),
+    map((v) => v.toUpperCase()),
+  )
+  .subscribe((v) => console.log(v));
