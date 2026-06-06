@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–7. Run any lesson with `npm run tick1:task` … `tick7:task`.
+A one-page recap of Ticks 1–8. Run any lesson with `npm run tick1:task` … `tick8:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -110,4 +110,38 @@ Key contrasts:
 combineLatest([first$, last$]).subscribe(([f, l]) => console.log(f, l)); // any change
 save$.pipe(withLatestFrom(value$)).subscribe(([_, v]) => save(v));       // only on save
 ```
+
+## 8. Error handling — errors are terminal
+
+A thrown exception inside an operator (or a source calling `error`) becomes the stream's
+**error** notification and **terminates** the stream — no more `next`, no `complete`.
+If `subscribe` has no `error` handler, RxJS rethrows it as an unhandled error. Always handle it:
+
+```ts
+source$.subscribe({
+  next: v => console.log(v),
+  error: e => console.error('stream failed:', e.message),
+});
+```
+
+Recover *inside* the pipe:
+
+- `catchError((err, caught) => fallback$)` — catches errors from operators **above** it and
+  **replaces the dead stream** with the Observable you return (`of(default)`, or `EMPTY` to
+  just complete quietly). It does NOT resume the original — that stream is over.
+- `retry(n)` — on error, **resubscribe to the source** and try again up to `n` times (flaky requests).
+
+Blast-radius rule (the key idiom): the scope of `catchError` = how much dies.
+
+```ts
+// One bad item kills everything — output stops at the error:
+from(items).pipe(map(parse), catchError(() => of(-1)));
+
+// Resilient — error contained per item, the rest keep flowing:
+from(items).pipe(
+  mergeMap(s => of(s).pipe(map(parse), catchError(() => EMPTY)))
+);
+```
+Put `catchError` **inside** the per-item inner pipe for per-item recovery; **outside** when any
+failure should abort the whole stream.
 

@@ -26,5 +26,37 @@ import { of, from, map, catchError, mergeMap, EMPTY } from 'rxjs';
 // ---------------------------------------------------------------------------
 
 console.log('--- your task ---');
+// === Review ===
+// catchError REPLACES the dead stream (the source already ended, so '40' is never reached).
+// Blast radius: catchError INSIDE the mergeMap inner = per-item recovery (10, 20, 40); OUTSIDE = abort all.
+// Thin point: when you opt out of retrying, use throwError(() => err) — pass the Error, NOT err.message
+// (a string would make a downstream e.message undefined).
 
-// write your code here
+const parse = (nStr: string) => {
+    const n = Number(nStr);
+
+    if (Number.isNaN(n)) {
+        throw new Error('invalid number');
+    }
+
+    return n;
+};
+
+from(['10', '20', 'oops', '40'])
+    .pipe(
+        map(parse),
+        catchError(() => of(-1))
+    )
+    .subscribe({
+        next: console.log,
+        complete: () => console.log('done'),
+    });
+
+from(['10', '20', 'oops', '40'])
+    .pipe(
+        mergeMap((s) => of(s).pipe(map(parse), catchError(() => EMPTY)))
+    )
+    .subscribe({
+        next: console.log,
+        complete: () => console.log('done'),
+    });
