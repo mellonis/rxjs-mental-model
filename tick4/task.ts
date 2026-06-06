@@ -1,6 +1,6 @@
 // Tick 4 — Higher-order observables: switchMap / mergeMap
 // Run:  npm run tick4:task     (or: npx tsx tick4/task.ts)
-import { of, from, map, mergeMap, switchMap, delay, Observable } from 'rxjs';
+import { of, from, switchMap, delay, Observable } from 'rxjs';
 
 // A helper that simulates an async request: given a term, it returns an
 // Observable that emits one result after `ms` milliseconds, then completes.
@@ -24,5 +24,13 @@ function fakeSearch(term: string, ms = 300): Observable<string> {
 // ---------------------------------------------------------------------------
 
 console.log('--- your task ---');
+// === Review ===
+// switchMap cancels each in-flight inner request when the next term arrives → only the LAST ('rxjs')
+// survives. mergeMap keeps all; concatMap queues in order; exhaustMap ignores new while one is busy.
+// Mental model: "only the latest matters, cancel the rest" = type-ahead search / route changes.
 
-// write your code here
+from(['react', 'redux', 'rxjs'])
+    .pipe(
+        switchMap((term) => fakeSearch(term))
+    )
+    .subscribe((res) => console.log(res));

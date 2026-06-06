@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–3. Run any lesson with `npm run tick1:task` … `tick3:task`.
+A one-page recap of Ticks 1–4. Run any lesson with `npm run tick1:task` … `tick4:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -49,4 +49,22 @@ from(words).pipe(
 Operator **order changes what gets counted**: `take(6)` before `filter` counts 6 *source* emissions; after `filter` it counts 6 *survivors*.
 
 Independent subscriptions run **concurrently** — their output interleaves.
+
+## 4. Higher-order observables — flattening
+
+When each value triggers *another* Observable (a request, a timer), `map` alone gives you
+`Observable<Observable<X>>`. Flattening operators subscribe to the inner one for you:
+
+| Operator | Policy |
+|---|---|
+| `mergeMap` | run all inner streams concurrently, keep everything |
+| `switchMap` | keep only the **latest**; cancel the previous (type-ahead search) |
+| `concatMap` | queue inner streams, run in order |
+| `exhaustMap` | ignore new ones while one is still running |
+
+```ts
+from(terms).pipe(
+  switchMap(term => fakeSearch(term)) // only the last term's result survives
+).subscribe(console.log);
+```
 
