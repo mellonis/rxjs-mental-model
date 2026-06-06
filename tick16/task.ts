@@ -52,5 +52,55 @@ function makeRequest(failTimes: number): () => Observable<string> {
 // ---------------------------------------------------------------------------
 
 console.log('--- your task ---');
+// === Review ===
+// throwError(() => err) forwards the Error itself (err.message would send a string → downstream
+// e.message would be undefined). count:N = N retries = N+1 total attempts.
+// Jitter is a real decision: centered (backoff ± ratio, used here) is schedule-predictable; FULL jitter
+// (random × backoff) de-correlates clients best against thundering herds; equal jitter guarantees a
+// minimum wait. retry = resubscribe-on-error; for poll-until-condition use timer + switchMap + takeWhile.
 
-// write your code here
+interface BackoffOptions {
+    maxRetries?: number;          // default 5
+    baseMs?: number;              // default 100
+    capMs?: number;               // default 2000  (ceiling per attempt)
+    jitterRatio?: number;         // default 0.1
+    shouldRetry?: (e: any) => boolean;  // default () => true
+}
+
+const backoffWithJitter = function <T>(options: BackoffOptions = {}): OperatorFunction<T, T> {
+    const {maxRetries = 5, baseMs = 100, capMs = 2000, jitterRatio = 0.1, shouldRetry = () => true} = options;
+
+    return (source$) => source$
+        .pipe(
+            retry({
+                count: maxRetries,
+                delay: (err, n) => {
+                    if (!shouldRetry(err)) return throwError(() => err);
+                    const backoff = Math.min(capMs, baseMs * 2 ** (n - 1));
+                    const delta = backoff * jitterRatio * (Math.random() * 2 - 1);
+                    const wait = Math.max(0, backoff + delta);
+
+                    console.log(`  retry #${n} in ${Math.round(wait)}ms (${err.message})`);
+
+                    return timer(wait);
+                },
+            })
+        );
+}
+
+defer(makeRequest(2))
+    .pipe(
+        backoffWithJitter({baseMs: 1000})
+    )
+    .subscribe({
+        next: (v) => console.log('  example:', v),
+        error: (e) => console.log('  example gave up:', e.message),
+    });
+
+// BONUS — always fails, give up after 2 retries (exercises the error/give-up path):
+defer(makeRequest(99))
+    .pipe(backoffWithJitter({ baseMs: 20, maxRetries: 2 }))
+    .subscribe({
+        next: (v) => console.log('  bonus:', v),
+        error: (e) => console.log('  bonus gave up:', e.message),
+    });

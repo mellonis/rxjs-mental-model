@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–15. Run any lesson with `npm run tick1:task` … `tick15:task`.
+A one-page recap of Ticks 1–16. Run any lesson with `npm run tick1:task` … `tick16:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -306,3 +306,35 @@ drains all microtasks before any macrotask. You rarely set these explicitly; ope
 defaults. Reach for them to defer heavy work off the current frame, drive animations, or control
 timing in tests.
 
+## 16. Capstone — backoffWithJitter() retry operator
+
+A real, reusable operator combining custom-operator composition (Tick 14), `retry` (Tick 8),
+and `timer` (Tick 3). `retry({ count, delay })`'s `delay` returns an Observable; emitting from it
+triggers a resubscribe, so `timer(wait)` = "wait, then try again".
+
+```ts
+const backoffWithJitter = <T>(o: BackoffOptions = {}): OperatorFunction<T, T> => {
+  const { maxRetries = 5, baseMs = 100, capMs = 2000, jitterRatio = 0.1, shouldRetry = () => true } = o;
+  return (src$) => src$.pipe(retry({
+    count: maxRetries,
+    delay: (err, n) => {
+      if (!shouldRetry(err)) return throwError(() => err);        // opt out -> give up now (err, NOT err.message)
+      const backoff = Math.min(capMs, baseMs * 2 ** (n - 1));     // exponential, capped
+      const wait = Math.max(0, backoff + backoff * jitterRatio * (Math.random() * 2 - 1)); // ±ratio jitter
+      return timer(wait);
+    },
+  }));
+};
+```
+
+Gotchas learned here: `throwError(() => err)` forwards the *Error* (using `err.message` sends a
+string, so downstream `e.message` is `undefined`); `count: N` means N retries = N+1 total attempts;
+destructure options with defaults so types are non-optional. Jitter strategy is a real decision —
+full jitter (`random × backoff`) de-correlates clients best; centered (`backoff ± ratio`) keeps the
+schedule predictable but protects less against thundering herds.
+
+## Quick reference
+
+- Convention: Observable variables end in `$` (e.g. `numbers$`).
+- In strict TS, type the source: `new Observable<number>(...)` — otherwise values are `unknown`.
+- Cold by default; reach for a Subject (or `share()`) only when you actually need multicasting.
