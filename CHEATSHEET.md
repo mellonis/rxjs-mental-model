@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–4. Run any lesson with `npm run tick1:task` … `tick4:task`.
+A one-page recap of Ticks 1–5. Run any lesson with `npm run tick1:task` … `tick5:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -66,5 +66,26 @@ When each value triggers *another* Observable (a request, a timer), `map` alone 
 from(terms).pipe(
   switchMap(term => fakeSearch(term)) // only the last term's result survives
 ).subscribe(console.log);
+```
+
+## 5. Cold vs hot, and Subjects
+
+- **Cold** — producer created *per subscriber*; each gets its own run. (`of`, `from`, `interval`, HTTP.)
+- **Hot** — producer shared; subscribers see the same emissions live. Subscribe late → miss earlier values.
+
+A **Subject** is both an Observer and an Observable — push with `.next()`, and it **multicasts** to all current subscribers.
+
+| Type | Memory for late subscribers |
+|---|---|
+| `Subject` | none — only values emitted after you subscribe |
+| `BehaviorSubject(seed)` | replays the **latest** value (starts at `seed`) |
+| `ReplaySubject(n)` | replays the last `n` values |
+
+```ts
+const chat$ = new Subject<string>();
+chat$.subscribe(v => console.log('A', v));
+chat$.next('first');                 // A only
+chat$.subscribe(v => console.log('B', v));
+chat$.next('second');                // A and B; B never saw 'first'
 ```
 

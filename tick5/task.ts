@@ -1,6 +1,6 @@
 // Tick 5 — Subjects & hot vs cold
 // Run:  npm run tick5:task     (or: npx tsx tick5/task.ts)
-import { Observable, Subject, BehaviorSubject } from 'rxjs';
+import { Subject, BehaviorSubject } from 'rxjs';
 
 // ---------------------------------------------------------------------------
 // YOUR TASK:
@@ -22,5 +22,20 @@ import { Observable, Subject, BehaviorSubject } from 'rxjs';
 // ---------------------------------------------------------------------------
 
 console.log('--- your task ---');
+// === Review ===
+// Plain Subject has no memory: B subscribed after 'first', so it only sees 'second'.
+// BehaviorSubject replays its LATEST value, not the seed — a listener added after .next('second')
+// receives 'second'. That replay is exactly cold→hot with a one-value buffer.
 
-// write your code here
+const chat$ = new Subject<string>();
+
+chat$.subscribe((v) => console.log('  A got:', v));
+chat$.next('first');
+chat$.subscribe((v) => console.log('  B got:', v));
+chat$.next('second');
+
+const chatWithOneLastMessageForTheNewSubscriber$ = new BehaviorSubject('first');
+chatWithOneLastMessageForTheNewSubscriber$.subscribe((v) => console.log('  A* got:', v));
+chatWithOneLastMessageForTheNewSubscriber$.subscribe((v) => console.log('  B* got:', v));
+chatWithOneLastMessageForTheNewSubscriber$.next('second');
+chatWithOneLastMessageForTheNewSubscriber$.subscribe((v) => console.log('  C* got:', v));
