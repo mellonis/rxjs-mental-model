@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–9. Run any lesson with `npm run tick1:task` … `tick9:task`.
+A one-page recap of Ticks 1–10. Run any lesson with `npm run tick1:task` … `tick10:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -164,4 +164,25 @@ scheduler.run(({ cold, expectObservable }) => {
 Intuition: `map` keeps the **same marble string** (timing preserved, values change).
 Shape-changers differ — `filter` leaves gaps (`----b--|`), `debounceTime` shifts marbles right.
 A failed assertion prints an expected-vs-actual diff pinpointing the frame.
+
+## 10. shareReplay — fetch once, share everywhere
+
+Cold Observables re-run the producer per subscriber (Tick 5). For a source with a real
+side effect (HTTP, expensive compute) that means N subscribers = N executions. `shareReplay(n)`:
+
+1. **Multicasts** — runs the source **once**, shares that single execution (makes it hot).
+2. **Replays** the last `n` values to **late** subscribers, via an internal `ReplaySubject` —
+   so someone subscribing after the source emitted (even after it completed) still gets the
+   value, without re-running the source.
+
+```ts
+const data$ = http$.pipe(shareReplay(1)); // one request, many consumers
+data$.subscribe(a);          // triggers the request
+data$.subscribe(b);          // shares it
+setTimeout(() => data$.subscribe(c), 1000); // c gets the buffered value, no new request
+```
+
+Gotcha: default `shareReplay(1)` keeps the source subscription + buffer alive forever (fine for
+a completing HTTP call, leaks for an infinite source). Use `shareReplay({ bufferSize: 1,
+refCount: true })` to tear the source down when subscribers drop to zero.
 

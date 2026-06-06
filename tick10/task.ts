@@ -28,5 +28,16 @@ const work$ = defer(() => {
 // ---------------------------------------------------------------------------
 
 console.log('--- your task ---');
+// === Review ===
+// shareReplay(1) runs work$ ONCE, multicasts to A and B, and replays the buffered value to the late
+// subscriber C (even after the source completed) without re-running it.
+// Leak gotcha: default shareReplay(1) keeps the source + buffer alive forever — fine for a completing
+// HTTP call, leaks for an infinite source. Use shareReplay({ bufferSize: 1, refCount: true }) there.
 
-// write your code here
+const shared$ = work$.pipe(shareReplay(1));
+
+shared$.subscribe((v) => console.log('  A:', v));
+shared$.subscribe((v) => console.log('  B:', v));
+setTimeout(() => {
+  shared$.subscribe((v) => console.log('  C:', v));
+}, 1000);
