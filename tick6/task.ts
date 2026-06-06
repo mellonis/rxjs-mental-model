@@ -1,6 +1,6 @@
 // Tick 6 — Combination operators: merge, combineLatest, withLatestFrom, zip
 // Run:  npm run tick6:task     (or: npx tsx tick6/task.ts)
-import { Subject, BehaviorSubject, merge, combineLatest } from 'rxjs';
+import { BehaviorSubject, combineLatest } from 'rxjs';
 
 // ---------------------------------------------------------------------------
 // YOUR TASK — a live "full name" view with combineLatest:
@@ -22,5 +22,13 @@ import { Subject, BehaviorSubject, merge, combineLatest } from 'rxjs';
 // ---------------------------------------------------------------------------
 
 console.log('--- your task ---');
+// === Review ===
+// Emits immediately because both BehaviorSubjects are pre-seeded (plain Subjects would stay silent
+// until both fired once). combineLatest emits a POSITIONAL array — note [last$, first$] paired with
+// ([last, first]); you read it back by position, not by name.
 
-// write your code here
+const first$ = new BehaviorSubject('Ada');
+const last$ = new BehaviorSubject('Lovelace');
+combineLatest([last$, first$]).subscribe(([last, first]) => console.log(`${first} ${last}`));
+last$.next('Byron');
+first$.next('Augusta');

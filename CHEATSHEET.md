@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–5. Run any lesson with `npm run tick1:task` … `tick5:task`.
+A one-page recap of Ticks 1–6. Run any lesson with `npm run tick1:task` … `tick6:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -87,5 +87,27 @@ chat$.subscribe(v => console.log('A', v));
 chat$.next('first');                 // A only
 chat$.subscribe(v => console.log('B', v));
 chat$.next('second');                // A and B; B never saw 'first'
+```
+
+## 6–7. Combination operators
+
+Take multiple streams, produce one. Pick by *when* you want output:
+
+| Operator | Fires when… | Emits |
+|---|---|---|
+| `merge(a$, b$)` | any source fires | that value (no pairing) |
+| `combineLatest([a$, b$])` | any source fires *(after all have emitted once)* | array of each source's **latest** |
+| `withLatestFrom(other$)` | **only the primary** fires | `[primary, latest-of-other]` |
+| `zip(a$, b$)` | both have the next **index** ready | pair by index; extras dropped |
+| `forkJoin([a$, b$])` | all **complete** | each one's last value (like `Promise.all`) |
+
+Key contrasts:
+- `combineLatest` reacts to **anyone**; `withLatestFrom` reacts **only to the trigger** (the other is just a snapshot). Save-button + form-state is `withLatestFrom`.
+- `combineLatest`/`zip` stay silent until every source has produced a value — with plain `Subject`s that means no output until all have fired; `BehaviorSubject`s are pre-seeded so output starts immediately.
+- `combineLatest`/`zip`/`withLatestFrom` emit a **positional array** — read it back by position, not name: `([a, b]) => ...`.
+
+```ts
+combineLatest([first$, last$]).subscribe(([f, l]) => console.log(f, l)); // any change
+save$.pipe(withLatestFrom(value$)).subscribe(([_, v]) => save(v));       // only on save
 ```
 
