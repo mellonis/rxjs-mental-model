@@ -20,5 +20,12 @@ const numbers$ = new Observable<number>((subscriber) => {
 });
 
 console.log('--- your task ---');
+// === Review ===
+// Lazy: remove .subscribe and nothing runs; subscribe twice and the producer body runs twice.
+// After complete(), any further next() is dropped. Squaring in next() works but doesn't compose —
+// operators (tick2) are the scalable way to transform.
 
-// write your code here
+numbers$.subscribe({
+  next: (v) => console.log(v * v),
+  complete: () => console.log('finished'),
+});
