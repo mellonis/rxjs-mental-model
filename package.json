@@ -6,6 +6,8 @@
   "scripts": {
     "tick1:example": "tsx tick1/example.ts",
     "tick1:task": "tsx tick1/task.ts",
+    "tick2:example": "tsx tick2/example.ts",
+    "tick2:task": "tsx tick2/task.ts",
     "typecheck": "tsc --noEmit",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
