@@ -28,5 +28,18 @@ import {asapScheduler, asyncScheduler, observeOn, of} from 'rxjs';
 // ---------------------------------------------------------------------------
 
 console.log('--- your task ---');
+// === Review ===
+// asap (microtask) D beats async (macrotask) B even though B subscribed first; both run after sync code.
+// Thin point: of(1,2,3) on asyncScheduler is THREE macrotasks (one per value) — NOT one batch; asap
+// batches the same source into one microtask flush. Proven with a microtask probe: Promise.then fires
+// BETWEEN each value (a macrotask boundary). A competing setTimeout can't probe the gaps — FIFO pins it
+// entirely before or after.
 
-// write your code here
+console.log('  A: before');
+of(1, 2, 3).pipe(observeOn(asyncScheduler)).subscribe((n) => {
+    console.log('  B: got', n);
+    Promise.resolve()
+        .then(() => console.log('  B: micro'));
+});
+of(1, 2, 3).pipe(observeOn(asapScheduler)).subscribe((n) => console.log('  D: got', n));
+console.log('  C: before');

@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–14. Run any lesson with `npm run tick1:task` … `tick14:task`.
+A one-page recap of Ticks 1–15. Run any lesson with `npm run tick1:task` … `tick15:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -278,4 +278,31 @@ const runningAverage = (): OperatorFunction<number, number> =>
 Three rules for the from-scratch form: state declared inside the callback is per-subscription;
 **return the source subscription** or downstream unsubscribe won't stop the source (leak); and you
 must forward `error`/`complete` manually. Composition avoids all three pitfalls — prefer it.
+
+## 15. Schedulers — when work runs
+
+RxJS is **synchronous by default** — `of(1,2,3).subscribe(...)` emits before the next line runs.
+A Scheduler controls *when/on what queue* work happens. Inject with `observeOn(scheduler)` (when
+**values are delivered**) or `subscribeOn(scheduler)` (when the **subscription/source setup** runs).
+
+| Scheduler | Queue | Runs… |
+|---|---|---|
+| (none) | — | synchronously, inline |
+| `queueScheduler` | sync, queued | now, but queued (avoids re-entrancy) |
+| `asapScheduler` | microtask | after sync, before `setTimeout` (like `Promise.then`) |
+| `asyncScheduler` | macrotask | via `setTimeout` — after sync **and** microtasks |
+| `animationFrameScheduler` | rAF | next animation frame (smooth visual updates) |
+
+```ts
+console.log('A');
+of(1).pipe(observeOn(asyncScheduler)).subscribe(v => console.log('B', v));
+console.log('C');
+// -> A, C, B   (emission deferred to a macrotask)
+```
+
+Key model: **emission order follows the scheduler's queue, not the order you wrote the code.**
+An `asap` (microtask) emission beats an `async` (macrotask) one even if subscribed later — the loop
+drains all microtasks before any macrotask. You rarely set these explicitly; operators pick sane
+defaults. Reach for them to defer heavy work off the current frame, drive animations, or control
+timing in tests.
 
