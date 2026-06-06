@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–6. Run any lesson with `npm run tick1:task` … `tick6:task`.
+A one-page recap of Ticks 1–7. Run any lesson with `npm run tick1:task` … `tick7:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
