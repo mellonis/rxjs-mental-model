@@ -1,6 +1,6 @@
 # RxJS Mental Model — Cheat Sheet
 
-A one-page recap of Ticks 1–12. Run any lesson with `npm run tick1:task` … `tick12:task`.
+A one-page recap of Ticks 1–13. Run any lesson with `npm run tick1:task` … `tick13:task`.
 Type-check everything with `npm run typecheck`.
 
 ## 1. The core nouns
@@ -227,4 +227,25 @@ input$.pipe(
 Why "consecutive only" is right here: re-running the query you *just* ran is wasteful (drop it),
 but returning to an earlier term after searching something else is a genuinely new search (keep it).
 For objects, pass a comparator: `distinctUntilChanged((a, b) => a.id === b.id)`.
+
+## 13. takeUntil — subscription cleanup
+
+Infinite streams (`interval`, a `Subject`, a socket) never complete on their own — subscribe and
+forget to unsubscribe and they leak. `takeUntil(notifier$)` mirrors the source until `notifier$`
+emits its **first** value (the value itself is irrelevant), then **completes** the source.
+
+The idiomatic teardown: one `destroy$` Subject every long-lived stream pipes through. A single
+`destroy$.next()` is multicast (Tick 5) to every `takeUntil`, completing them all at once.
+
+```ts
+const destroy$ = new Subject<void>();
+a$.pipe(takeUntil(destroy$)).subscribe(...);
+b$.pipe(takeUntil(destroy$)).subscribe(...);
+// teardown (e.g. Angular ngOnDestroy):
+destroy$.next();      // completes a$ AND b$
+destroy$.complete();  // tear down the signal itself
+```
+
+Keep `takeUntil` **last** in the pipe so it can cut off everything above it. Without it, an
+infinite source emits forever and the subscription outlives whatever created it.
 

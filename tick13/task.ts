@@ -1,6 +1,6 @@
 // Tick 13 — takeUntil (subscription cleanup / teardown)
 // Run:  npm run tick13:task     (or: npx tsx tick13/task.ts)
-import {interval, Subject, map, takeUntil, zip, tap, finalize} from 'rxjs';
+import {interval, Subject, map, takeUntil, zip, finalize} from 'rxjs';
 
 // ---------------------------------------------------------------------------
 // YOUR TASK — one destroy$ signal that tears down TWO streams at once:
@@ -23,5 +23,39 @@ import {interval, Subject, map, takeUntil, zip, tap, finalize} from 'rxjs';
 // ---------------------------------------------------------------------------
 
 console.log('--- your task ---');
+// === Review ===
+// One destroy$.next() completes BOTH streams (a Subject multicasts). finalize fires on complete AND
+// unsubscribe, so it logs even when zip silently UNSUBSCRIBES b$ on its own completion — a
+// tap({ complete }) would MISS that teardown. Keep takeUntil LAST in the pipe.
+// (merge waits for every source to complete; zip ends the others as soon as one completes.)
 
-// write your code here
+const destroy$ = new Subject<void>();
+
+const a$  = interval(100)
+    .pipe(
+        map((n) => `a${n}`),
+        takeUntil(destroy$),
+        // tap({complete: () => console.log('  A stopped')})
+        finalize(() => console.log('  A stopped'))
+    );
+const b$  = interval(100)
+    .pipe(
+        map((n) => `b${n}`),
+        takeUntil(destroy$),
+        // tap({complete: () => console.log('  B stopped')})
+        finalize(() => console.log('  B stopped'))
+    );
+
+zip([a$, b$])
+    .pipe(
+        finalize(() => console.log('  A done, B done'))
+    )
+    .subscribe({
+        next: ([a, b]) => console.log(`  ${a}, ${b}`),
+        //complete: () => console.log('  A done, B done'),
+    });
+
+setTimeout(() => {
+    destroy$.next();
+    destroy$.complete();
+}, 350);
